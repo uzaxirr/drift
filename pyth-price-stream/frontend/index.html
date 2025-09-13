@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOL/USD Real-Time Price Stream | Pyth Network</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <h1>SOL/USD Live</h1>
+                    <span class="subtitle">Powered by Pyth Network</span>
+                </div>
+                <div class="connection-status">
+                    <div class="status-indicator" id="statusIndicator">
+                        <span class="status-dot"></span>
+                        <span class="status-text" id="statusText">Connecting...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <!-- Price Display Section -->
+            <section class="price-section">
+                <div class="price-card main-price">
+                    <div class="price-header">
+                        <h2 class="symbol">SOL/USD</h2>
+                        <div class="price-actions">
+                            <button class="btn-secondary" onclick="toggleChart()">
+                                <span id="chartToggleText">Show Chart</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="price-display">
+                        <div class="current-price" id="currentPrice">--</div>
+                        <div class="price-change" id="priceChange">
+                            <span class="change-amount" id="changeAmount">--</span>
+                            <span class="change-percent" id="changePercent">(--)</span>
+                        </div>
+                    </div>
+                    <div class="price-meta">
+                        <div class="meta-item">
+                            <span class="meta-label">Confidence:</span>
+                            <span class="meta-value" id="confidence">--</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Last Update:</span>
+                            <span class="meta-value" id="lastUpdate">--</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chart Section -->
+            <section class="chart-section" id="chartSection" style="display: none;">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Price Chart</h3>
+                        <div class="chart-controls">
+                            <div class="timeframe-selector">
+                                <button class="timeframe-btn active" data-timeframe="1m">1M</button>
+                                <button class="timeframe-btn" data-timeframe="5m">5M</button>
+                                <button class="timeframe-btn" data-timeframe="15m">15M</button>
+                                <button class="timeframe-btn" data-timeframe="1h">1H</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="priceChart" width="800" height="400"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Statistics Section -->
+            <section class="stats-section">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <h4>24h High</h4>
+                        </div>
+                        <div class="stat-value" id="high24h">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <h4>24h Low</h4>
+                        </div>
+                        <div class="stat-value" id="low24h">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <h4>Volume</h4>
+                        </div>
+                        <div class="stat-value" id="volume">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <h4>Updates</h4>
+                        </div>
+                        <div class="stat-value" id="updateCount">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Price History Section -->
+            <section class="history-section">
+                <div class="history-card">
+                    <div class="history-header">
+                        <h3>Recent Price Updates</h3>
+                        <div class="history-controls">
+                            <button class="btn-secondary" onclick="clearHistory()">Clear</button>
+                        </div>
+                    </div>
+                    <div class="history-container">
+                        <div class="history-table-wrapper">
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Price</th>
+                                        <th>Change</th>
+                                        <th>Confidence</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody">
+                                    <!-- Price history will be inserted here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Alerts Section -->
+            <section class="alerts-section">
+                <div class="alerts-card">
+                    <div class="alerts-header">
+                        <h3>Price Alerts</h3>
+                        <button class="btn-primary" onclick="showAddAlertModal()">+ Add Alert</button>
+                    </div>
+                    <div class="alerts-container" id="alertsContainer">
+                        <div class="no-alerts">No active alerts</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Add Alert Modal -->
+    <div class="modal" id="addAlertModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Price Alert</h3>
+                <button class="modal-close" onclick="hideAddAlertModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="alertForm">
+                    <div class="form-group">
+                        <label for="alertType">Alert Type</label>
+                        <select id="alertType" name="alertType">
+                            <option value="above">Price Above</option>
+                            <option value="below">Price Below</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="alertPrice">Target Price ($)</label>
+                        <input type="number" id="alertPrice" name="alertPrice" step="0.001" placeholder="Enter price" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" onclick="hideAddAlertModal()">Cancel</button>
+                        <button type="submit" class="btn-primary">Add Alert</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay -->
+    <div class="overlay" id="overlay" onclick="hideAddAlertModal()"></div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-info">
+                    <p>Real-time SOL/USD price data provided by <a href="https://pyth.network" target="_blank">Pyth Network</a></p>
+                    <p class="disclaimer">This is a demo application. Not for financial advice.</p>
+                </div>
+                <div class="footer-stats">
+                    <div class="footer-stat">
+                        <span class="footer-stat-label">Connected Clients:</span>
+                        <span class="footer-stat-value" id="connectedClients">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
