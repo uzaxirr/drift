@@ -22,7 +22,7 @@
     "@pythnetwork/hermes-client": "^2.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
-    "express": "^5.1.0",
+    "express": "^5.2.0",
     "ws": "^8.18.3"
   }
 }
